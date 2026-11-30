@@ -63,7 +63,7 @@ func ScheduleUnban(
 	return err
 }
 
-func Unban(ctx context.Context) (err error) {
+func StartUnban(ctx context.Context) (err error) {
 	backend := redisbackend.New(redisbackend.Options{Client: redis.Client})
 	queue, err := bullmq.NewQueue(
 		"unban",
@@ -85,20 +85,6 @@ func Unban(ctx context.Context) (err error) {
 		return err
 	}
 
-	users, err := db.Client.User.Query().
-		Where(user.BannedEQ(true), user.BanEndsAtNotNil()).
-		Select(user.FieldID, user.FieldBanEndsAt).
-		All(ctx)
-	if err != nil {
-		return err
-	}
-
-	for _, u := range users {
-		if err := ScheduleUnban(ctx, u.ID, *u.BanEndsAt); err != nil {
-			return err
-		}
-	}
-
 	worker, err := bullmq.NewWorker(
 		"unban",
 		func(ctx context.Context, job *bullmq.Job) (any, error) {
@@ -107,48 +93,7 @@ func Unban(ctx context.Context) (err error) {
 				return nil, err
 			}
 
-			return db.WithTx(ctx, func(tx *generated.Tx) (*struct{}, error) {
-				_, err := tx.User.Query().Unique(false).
-					Where(user.IDEQ(payload.UserID), func(s *sql.Selector) {
-						s.ForUpdate()
-					}).
-					OnlyID(ctx)
-				if generated.IsNotFound(err) {
-					return nil, nil
-				}
-
-				if err != nil {
-					return nil, err
-				}
-
-				updated, err := tx.User.Update().
-					Where(user.IDEQ(payload.UserID), user.BannedEQ(true), user.BanEndsAtLTE(time.Now())).
-					ClearBanned().
-					ClearBannedAt().
-					ClearBanEndsAt().
-					Save(ctx)
-				if err != nil || updated == 0 {
-					return nil, err
-				}
-
-				raw := strconv.FormatInt(payload.UserID, 10)
-				keys := []string{"user_sessions:" + raw}
-				sessionsIDs, err := redis.Client.ZRange(ctx, keys[0], 0, -1).
-					Result()
-				if err != nil {
-					return nil, err
-				}
-
-				for _, id := range sessionsIDs {
-					keys = append(keys, "session:"+id)
-				}
-
-				if err := redis.Client.Unlink(ctx, keys...).Err(); err != nil {
-					return nil, err
-				}
-
-				return nil, nil
-			})
+			return nil, Unban(ctx, payload.UserID)
 		},
 		&bullmq.WorkerOptions{
 			Backend: backend,
@@ -163,4 +108,51 @@ func Unban(ctx context.Context) (err error) {
 	}()
 
 	return worker.Run(ctx)
+}
+
+func Unban(ctx context.Context, userID int64) error {
+	_, err := db.WithTx(ctx, func(tx *generated.Tx) (*struct{}, error) {
+		_, err := tx.User.Query().Unique(false).
+			Where(user.IDEQ(userID), func(s *sql.Selector) {
+				s.ForUpdate()
+			}).
+			OnlyID(ctx)
+		if generated.IsNotFound(err) {
+			return nil, nil
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		updated, err := tx.User.Update().
+			Where(user.IDEQ(userID), user.BannedEQ(true), user.BanEndsAtLTE(time.Now())).
+			ClearBanned().
+			ClearBannedAt().
+			ClearBanEndsAt().
+			Save(ctx)
+		if err != nil || updated == 0 {
+			return nil, err
+		}
+
+		raw := strconv.FormatInt(userID, 10)
+		keys := []string{"user_sessions:" + raw}
+		sessionsIDs, err := redis.Client.ZRange(ctx, keys[0], 0, -1).
+			Result()
+		if err != nil {
+			return nil, err
+		}
+
+		for _, id := range sessionsIDs {
+			keys = append(keys, "session:"+id)
+		}
+
+		if err := redis.Client.Unlink(ctx, keys...).Err(); err != nil {
+			return nil, err
+		}
+
+		return nil, nil
+	})
+
+	return err
 }
