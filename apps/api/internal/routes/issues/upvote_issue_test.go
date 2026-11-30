@@ -9,7 +9,6 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/levisantosp/atm-participa/apps/api/internal/dtos"
 	"github.com/levisantosp/atm-participa/apps/api/internal/tests"
-	"github.com/levisantosp/atm-participa/apps/api/internal/utils"
 )
 
 func TestUpvoteIssue(t *testing.T) {
@@ -40,34 +39,31 @@ func TestUpvoteIssue(t *testing.T) {
 		}
 	})
 
-	t.Run("should upvote", func(t *testing.T) {
+	t.Run("should add, remove and add the upvote again", func(t *testing.T) {
 		path := fmt.Sprintf("/issues/%d/upvote", issue.ID)
-		res := api.Post(path, tests.GetCookie(session.ID))
+		for i, expected := range []int64{1, 0, 1} {
+			res := api.Post(path, tests.GetCookie(session.ID))
+			if res.Code != http.StatusOK {
+				t.Fatalf(
+					"request %d: expected status %d got %d",
+					i+1,
+					http.StatusOK,
+					res.Code,
+				)
+			}
 
-		if res.Code != http.StatusOK {
-			t.Fatalf(
-				"expected status %d got %d",
-				http.StatusOK,
-				res.Code,
-			)
-		}
-
-		var body utils.CursorPaginatedResponse[dtos.Issue]
-		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	t.Run("should reject duplicate upvote", func(t *testing.T) {
-		path := fmt.Sprintf("/issues/%d/upvote", issue.ID)
-		res := api.Post(path, tests.GetCookie(session.ID))
-
-		if res.Code != http.StatusConflict {
-			t.Fatalf(
-				"expected status %d got %d",
-				http.StatusConflict,
-				res.Code,
-			)
+			var body dtos.Issue
+			if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+				t.Fatal(err)
+			}
+			if body.Upvotes != expected {
+				t.Fatalf(
+					"request %d: expected %d upvotes got %d",
+					i+1,
+					expected,
+					body.Upvotes,
+				)
+			}
 		}
 	})
 
