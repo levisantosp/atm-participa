@@ -42,6 +42,9 @@ func UpvoteIssue(
 				SetUserID(user.ID).
 				SetIssueID(issue.ID).
 				Save(ctx)
+			if err != nil {
+				return nil, err
+			}
 
 			return tx.Issue.UpdateOneID(issue.ID).AddUpvotes(1).Save(ctx)
 		},
