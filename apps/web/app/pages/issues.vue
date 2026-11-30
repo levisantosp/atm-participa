@@ -33,7 +33,6 @@ import { toast } from 'vue-sonner'
 import ReportDialog from '~/components/report-dialog.vue'
 import { auth } from '~/lib/auth'
 import { queryClient } from '~/lib/query-client'
-import { isDark } from '~/lib/theme'
 
 const route = useRoute()
 const reportIssueId = ref<Issue['id'] | null>(null)
@@ -72,13 +71,13 @@ const issues = computed(
   () => data.value?.pages.flatMap((page) => page.items ?? []) ?? []
 )
 
-const { data: sessionData, isPending: isSessionPending } = auth.useSession()
+const session = auth.useSession()
 
 const { data: upvotesData, isFetching: isFetchingUpvotes } =
   useGetUsersByUserIdUpvotes(
     {
       path: computed(() => ({
-        userId: BigInt(sessionData.value?.userId ?? 0)
+        userId: BigInt(session.data.value?.userId ?? 0)
       })),
       query: computed(() => ({
         issuesIds: issues.value.slice(0, 100).map((issue) => BigInt(issue.id)),
@@ -90,28 +89,26 @@ const { data: upvotesData, isFetching: isFetchingUpvotes } =
         enabled: computed(
           () =>
             Boolean(data.value) &&
-            !isSessionPending.value &&
-            Boolean(sessionData.value?.userId) &&
+            !session.isPending.value &&
+            Boolean(session.data.value?.userId) &&
             issues.value.length > 0
         )
       }
     }
   )
 
-const upvotedIssueIDs = computed(
-  () => new Set(upvotesData.value?.items?.map((upvote) => upvote.issueId) ?? [])
-)
+const localVotes = ref(new Set<string>())
 
-const locallyUpvotedIssueIDs = ref(new Set<string>())
-
-const issuesWithVotes = computed(() =>
-  issues.value.map((issue) =>
-    Object.assign({}, issue, {
-      hasUpvoted:
-        upvotedIssueIDs.value.has(issue.id) ||
-        locallyUpvotedIssueIDs.value.has(issue.id)
-    })
-  )
+watch(
+  upvotesData,
+  (data) => {
+    localVotes.value = new Set(
+      data?.items?.map((upvote) => upvote.issueId) ?? []
+    )
+  },
+  {
+    immediate: true
+  }
 )
 
 const {
@@ -121,10 +118,11 @@ const {
 } = usePostIssuesByIdUpvote({
   mutation: {
     onSuccess(data) {
-      locallyUpvotedIssueIDs.value = new Set([
-        ...locallyUpvotedIssueIDs.value,
-        data.id
-      ])
+      if (localVotes.value.has(data.id)) {
+        localVotes.value.delete(data.id)
+      } else {
+        localVotes.value.add(data.id)
+      }
 
       queryClient.setQueryData<InfiniteData<GetIssuesStatus200>>(
         getIssuesInfiniteQueryKey({
@@ -158,16 +156,6 @@ const {
   }
 })
 
-function onUpvote(issue: Issue & { hasUpvoted: boolean }) {
-  if (!issue.hasUpvoted) {
-    mutate({
-      path: {
-        id: BigInt(issue.id)
-      }
-    })
-  }
-}
-
 async function copy(id: string) {
   await navigator.clipboard.writeText(
     `${window.location.origin}/ocorrencias/${id}`
@@ -183,7 +171,7 @@ async function copy(id: string) {
     Ocorreu um erro inesperado...
   </span>
 
-  <div v-else v-for="issue in issuesWithVotes" :key="issue.id">
+  <div v-else v-for="issue in issues" :key="issue.id">
     <Card class="w-full">
       <CardHeader>
         <div class="flex items-center justify-between" v-if="issue.author">
@@ -242,10 +230,12 @@ async function copy(id: string) {
         <Button
           variant="ghost"
           class="self-end"
-          @click="onUpvote(issue)"
-          :disabled="
-            isFetchingUpvotes ||
-            (isUpvoting && variables?.path.id === BigInt(issue.id))
+          @click="
+            mutate({
+              path: {
+                id: BigInt(issue.id)
+              }
+            })
           "
         >
           <Spinner
@@ -256,11 +246,9 @@ async function copy(id: string) {
           />
           <div v-else class="flex gap-1 items-center">
             <ThumbsUp
-              :class="
-                issue.hasUpvoted
-                  ? `${isDark ? 'fill-white' : 'fill-black'}`
-                  : ''
-              "
+              :class="{
+                'fill-current': localVotes.has(issue.id)
+              }"
             />
             <span>
               {{ issue.upvotes }}

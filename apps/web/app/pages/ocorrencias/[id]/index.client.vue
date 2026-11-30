@@ -12,8 +12,6 @@ import {
 } from '@lucide/vue'
 import {
   getIssuesByIdQueryKey,
-  getIssuesQueryKey,
-  getUsersByUserIdUpvotesQueryKey,
   type Issue,
   useGetIssuesById,
   useGetUsersByUserIdUpvotes,
@@ -66,25 +64,52 @@ watch(error, (err) => {
   }
 })
 
-const { data: upvotes, isFetching: isFetchingUpvotes } =
-  useGetUsersByUserIdUpvotes({
-    path: computed(() => ({
-      userId: BigInt(session.data.value?.userId ?? 0)
-    })),
-    query: computed(() => ({
-      issuesIds: issue.value ? [BigInt(issue.value.id)] : []
-    }))
-  })
+const { data: upvotesData, isFetching: isFetchingUpvotes } =
+  useGetUsersByUserIdUpvotes(
+    {
+      path: computed(() => ({
+        userId: BigInt(session.data.value?.userId ?? 0)
+      })),
+      query: computed(() => ({
+        issuesIds: issue.value ? [BigInt(issue.value.id)] : [],
+        limit: 100n
+      }))
+    },
+    {
+      query: {
+        enabled: computed(
+          () =>
+            Boolean(issue.value) &&
+            !session.isPending.value &&
+            Boolean(session.data.value?.userId)
+        )
+      }
+    }
+  )
 
-const hasUpvoted = computed(
-  () =>
-    upvotes.value?.items?.some(
-      (upvote) => upvote.issueId === issue.value?.id
-    ) ?? false
+const localVotes = ref(new Set<string>())
+
+watch(
+  upvotesData,
+  (data) => {
+    localVotes.value = new Set(
+      data?.items?.map((upvote) => upvote.issueId) ?? []
+    )
+  },
+  {
+    immediate: true
+  }
 )
+
 const { isPending: isUpvoting, mutate } = usePostIssuesByIdUpvote({
   mutation: {
-    async onSuccess(data) {
+    onSuccess(data) {
+      if (localVotes.value.has(data.id)) {
+        localVotes.value.delete(data.id)
+      } else {
+        localVotes.value.add(data.id)
+      }
+
       queryClient.setQueryData<Issue>(
         getIssuesByIdQueryKey({
           path: {
@@ -138,7 +163,7 @@ const statusInfo = computed(() => {
 })
 
 function upvote() {
-  if (issue.value && !hasUpvoted.value && !isUpvoting.value) {
+  if (issue.value && !isUpvoting.value) {
     mutate({
       path: {
         id: BigInt(issue.value.id)
@@ -254,14 +279,13 @@ async function copy(id: string) {
           <Button
             variant="ghost"
             :disabled="isFetchingUpvotes || isUpvoting"
-            :aria-disabled="isFetchingUpvotes || isUpvoting || hasUpvoted"
-            :aria-pressed="hasUpvoted"
+            :aria-pressed="localVotes.has(issue.id)"
             :aria-label="`Apoiar ocorrência, total de apoios: ${issue.upvotes}`"
             @click="upvote"
           >
             <Spinner v-if="isFetchingUpvotes || isUpvoting" />
             <span v-else class="flex items-center gap-1">
-              <ThumbsUp :class="{ 'fill-current': hasUpvoted }" />
+              <ThumbsUp :class="{ 'fill-current': localVotes.has(issue.id) }" />
               {{ issue.upvotes }}
             </span>
           </Button>
