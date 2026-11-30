@@ -16,9 +16,7 @@ import (
 	"github.com/taskforcesh/bullmq-go/redisbackend"
 )
 
-const name = "unban"
-
-type unbanJob struct {
+type payload struct {
 	UserID int64 `json:"userId"`
 }
 
@@ -28,7 +26,7 @@ func ScheduleUnban(
 	endsAt time.Time,
 ) (err error) {
 	backend := redisbackend.New(redisbackend.Options{Client: redis.Client})
-	queue, err := bullmq.NewQueue(name, &bullmq.QueueOptions{Backend: backend})
+	queue, err := bullmq.NewQueue("unban", &bullmq.QueueOptions{Backend: backend})
 	if err != nil {
 		return err
 	}
@@ -42,7 +40,7 @@ func ScheduleUnban(
 		0,
 		endsAt.Add(time.Millisecond-time.Nanosecond).UnixMilli()-now,
 	)
-	_, err = queue.Add(ctx, name, unbanJob{UserID: id}, &bullmq.JobOptions{
+	_, err = queue.Add(ctx, "unban", payload{UserID: id}, &bullmq.JobOptions{
 		JobID:     fmt.Sprintf("unban-%d-%d", id, endsAt.UnixMicro()),
 		Timestamp: now,
 		Delay:     &delay,
@@ -59,7 +57,7 @@ func ScheduleUnban(
 
 func Unban(ctx context.Context) (err error) {
 	backend := redisbackend.New(redisbackend.Options{Client: redis.Client})
-	queue, err := bullmq.NewQueue(name, &bullmq.QueueOptions{Backend: backend})
+	queue, err := bullmq.NewQueue("unban", &bullmq.QueueOptions{Backend: backend})
 	if err != nil {
 		return err
 	}
@@ -72,7 +70,7 @@ func Unban(ctx context.Context) (err error) {
 		return err
 	}
 
-	if _, err := queue.RemoveJobScheduler(ctx, name); err != nil {
+	if _, err := queue.RemoveJobScheduler(ctx, "unban"); err != nil {
 		return err
 	}
 
@@ -91,9 +89,9 @@ func Unban(ctx context.Context) (err error) {
 	}
 
 	worker, err := bullmq.NewWorker(
-		name,
+		"unban",
 		func(ctx context.Context, job *bullmq.Job) (any, error) {
-			var payload unbanJob
+			var payload payload
 			if err := job.DecodeData(&payload); err != nil {
 				return nil, err
 			}
