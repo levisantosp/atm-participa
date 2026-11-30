@@ -5,6 +5,7 @@ import {
   CircleDotIcon,
   Clock3Icon,
   EllipsisVertical,
+  MapPinIcon,
   Share,
   SquareExclamationPoint,
   ThumbsUp
@@ -243,13 +244,19 @@ async function copy(id: string) {
           />
         </div>
         <div class="flex items-center justify-between gap-2">
-          <time
-            :datetime="issue.createdAt"
-            class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            <CalendarDaysIcon :size="14" />
-            {{ dayjs(issue.createdAt).format('DD/MM/YYYY [às] HH:mm') }}
-          </time>
+          <div class="flex flex-wrap items-center gap-3">
+            <time
+              :datetime="issue.createdAt"
+              class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
+              <CalendarDaysIcon :size="14" />
+              {{ dayjs(issue.createdAt).format('DD/MM/YYYY [às] HH:mm') }}
+            </time>
+            <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <MapPinIcon :size="14" />
+              Bairro {{ issue.neighborhood }}
+            </span>
+          </div>
           <Button
             variant="ghost"
             :disabled="isFetchingUpvotes || isUpvoting"
