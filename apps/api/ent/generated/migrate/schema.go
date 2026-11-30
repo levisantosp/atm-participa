@@ -75,7 +75,7 @@ var (
 		{Name: "cep", Type: field.TypeString},
 		{Name: "address", Type: field.TypeString},
 		{Name: "neighborhood", Type: field.TypeString},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"open", "closed", "in_review"}, Default: "open"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"open", "closed", "in_review", "completed"}, Default: "open"},
 		{Name: "upvotes", Type: field.TypeInt64, Default: 0},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
