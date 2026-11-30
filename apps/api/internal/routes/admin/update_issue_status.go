@@ -2,12 +2,15 @@ package admin
 
 import (
 	"context"
+	"log"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/levisantosp/atm-participa/apps/api/ent/generated"
 	"github.com/levisantosp/atm-participa/apps/api/ent/generated/issue"
 	"github.com/levisantosp/atm-participa/apps/api/internal/db"
 	"github.com/levisantosp/atm-participa/apps/api/internal/dtos"
+	"github.com/levisantosp/atm-participa/apps/api/internal/queue"
 )
 
 func UpdateIssueStatus(
@@ -29,6 +32,23 @@ func UpdateIssueStatus(
 
 		return nil, err
 	}
+
+	go func() {
+		ctx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			time.Minute,
+		)
+		defer cancel()
+
+		if err := queue.ScheduleNotifyIssueStatus(
+			ctx,
+			issue.UserID,
+			issue.ID,
+			issue.Status,
+		); err != nil {
+			log.Println(err)
+		}
+	}()
 
 	return &Output[dtos.Issue]{
 		Body: dtos.IssueFrom(issue),
