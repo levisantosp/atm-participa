@@ -319,8 +319,8 @@ const statusInfo = (status: string) => {
                     {{ dayjs(item.issue.createdAt).format('DD/MM/YYYY') }}</span
                   >
                   <span
-                    ><MapPinIcon :size="14" class="inline" />
-                    Bairro {{ item.issue.neighborhood }}</span
+                    ><MapPinIcon :size="14" class="inline" /> Bairro
+                    {{ item.issue.neighborhood }}</span
                   >
                 </div>
               </article>

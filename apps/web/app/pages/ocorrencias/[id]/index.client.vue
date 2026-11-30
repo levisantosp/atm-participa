@@ -252,7 +252,9 @@ async function copy(id: string) {
               <CalendarDaysIcon :size="14" />
               {{ dayjs(issue.createdAt).format('DD/MM/YYYY [às] HH:mm') }}
             </time>
-            <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
               <MapPinIcon :size="14" />
               Bairro {{ issue.neighborhood }}
             </span>
