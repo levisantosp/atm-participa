@@ -221,7 +221,8 @@ const statusInfo = (status: string) => {
                       {{ dayjs(issue.createdAt).format('DD/MM/YYYY') }}</span
                     >
                     <span class="inline-flex items-center gap-1.5"
-                      ><MapPinIcon :size="14" />Bairro não informado</span
+                      ><MapPinIcon :size="14" />Bairro
+                      {{ issue.neighborhood }}</span
                     >
                   </div>
                 </div>
@@ -316,6 +317,10 @@ const statusInfo = (status: string) => {
                     ><CalendarDaysIcon :size="14" class="inline" /> Cadastrada
                     em
                     {{ dayjs(item.issue.createdAt).format('DD/MM/YYYY') }}</span
+                  >
+                  <span
+                    ><MapPinIcon :size="14" class="inline" />
+                    Bairro {{ item.issue.neighborhood }}</span
                   >
                 </div>
               </article>
