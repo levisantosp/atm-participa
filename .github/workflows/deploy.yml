@@ -47,6 +47,7 @@ jobs:
               - 'turbo.json'
               - '.oxfmtrc.json'
               - '.oxlintrc.json'
+              - 'apps/api/**'
             api:
               - 'apps/api/**'
               - 'pkg/infra/**'
