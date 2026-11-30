@@ -15,7 +15,7 @@ func UpdateIssueStatus(
 	input *struct {
 		ID   int64 `path:"id"`
 		Body struct {
-			Status issue.Status `json:"status" enum:"open,closed,in_review"`
+			Status issue.Status `json:"status" enum:"open,closed,in_review,completed"`
 		}
 	},
 ) (*Output[dtos.Issue], error) {
