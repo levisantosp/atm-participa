@@ -120,9 +120,10 @@ const DefaultStatus = StatusOpen
 
 // Status values.
 const (
-	StatusOpen     Status = "open"
-	StatusClosed   Status = "closed"
-	StatusInReview Status = "in_review"
+	StatusOpen      Status = "open"
+	StatusClosed    Status = "closed"
+	StatusInReview  Status = "in_review"
+	StatusCompleted Status = "completed"
 )
 
 func (s Status) String() string {
@@ -132,7 +133,7 @@ func (s Status) String() string {
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
 	switch s {
-	case StatusOpen, StatusClosed, StatusInReview:
+	case StatusOpen, StatusClosed, StatusInReview, StatusCompleted:
 		return nil
 	default:
 		return fmt.Errorf("issue: invalid enum value for status field: %q", s)

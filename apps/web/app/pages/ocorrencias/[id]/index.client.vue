@@ -3,6 +3,7 @@ import {
   CalendarDaysIcon,
   CheckCircle2Icon,
   CircleDotIcon,
+  CircleXIcon,
   Clock3Icon,
   EllipsisVertical,
   MapPinIcon,
@@ -147,7 +148,12 @@ const statusInfo = computed(() => {
         'bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-400/20'
     },
     closed: {
-      label: 'Concluída',
+      label: 'Reprovada',
+      icon: CircleXIcon,
+      class: 'bg-red-500/10 text-red-700 dark:text-red-300 ring-red-400/20'
+    },
+    completed: {
+      label: 'Aprovada',
       icon: CheckCircle2Icon,
       class:
         'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-400/20'

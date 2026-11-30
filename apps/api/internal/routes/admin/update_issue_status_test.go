@@ -57,29 +57,35 @@ func TestUpdateIssueStatus(t *testing.T) {
 		}
 	})
 
-	t.Run("should update issue status", func(t *testing.T) {
-		path := fmt.Sprintf("/admin/issues/%d", issue.ID)
-		res := api.Patch(path, tests.GetCookie(adminSession.ID), map[string]any{
-			"status": "closed",
-		})
-
-		if res.Code != http.StatusOK {
-			t.Fatalf(
-				"expected status %d got %d",
-				http.StatusOK,
-				res.Code,
+	for _, status := range []string{"open", "closed", "in_review", "completed"} {
+		t.Run("should update issue status to "+status, func(t *testing.T) {
+			path := fmt.Sprintf("/admin/issues/%d", issue.ID)
+			res := api.Patch(
+				path,
+				tests.GetCookie(adminSession.ID),
+				map[string]any{
+					"status": status,
+				},
 			)
-		}
 
-		var body dtos.Issue
-		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-			t.Fatal(err)
-		}
+			if res.Code != http.StatusOK {
+				t.Fatalf(
+					"expected status %d got %d",
+					http.StatusOK,
+					res.Code,
+				)
+			}
 
-		if body.Status != "closed" {
-			t.Fatalf("expected status closed got %s", body.Status)
-		}
-	})
+			var body dtos.Issue
+			if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+				t.Fatal(err)
+			}
+
+			if string(body.Status) != status {
+				t.Fatalf("expected status %s got %s", status, body.Status)
+			}
+		})
+	}
 
 	t.Run("should reject invalid status", func(t *testing.T) {
 		path := fmt.Sprintf("/admin/issues/%d", issue.ID)

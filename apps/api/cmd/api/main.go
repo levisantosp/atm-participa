@@ -33,7 +33,7 @@ func main() {
 	redis.Connect(env.Data.RedisAddr, env.Data.RedisPassword)
 
 	go func() {
-		if err := queue.Unban(context.Background()); err != nil {
+		if err := queue.StartWorkers(context.Background()); err != nil {
 			panic(err)
 		}
 	}()

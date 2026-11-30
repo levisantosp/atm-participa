@@ -28,7 +28,7 @@ func (Issue) Fields() []ent.Field {
 		field.String("address").NotEmpty(),
 		field.String("neighborhood").NotEmpty(),
 		field.Enum("status").
-			Values("open", "closed", "in_review").
+			Values("open", "closed", "in_review", "completed").
 			Default("open"),
 		field.Int64("upvotes").Default(0),
 		field.Time("created_at").Default(time.Now).Immutable(),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SearchAlert, SearchCheck } from '@lucide/vue'
+import { CircleCheck, CircleX, SearchAlert, SearchCheck } from '@lucide/vue'
 import {
   getAdminIssuesByIdQueryKey,
   useGetAdminIssuesById,
@@ -76,24 +76,45 @@ watch(error, (err) => {
         <span class="hidden md:block">Colocar em revisão</span>
       </Button>
 
-      <Button
-        v-else-if="data.status === 'in_review'"
-        @click="
-          mutate({
-            path: {
-              id: BigInt(data.id)
-            },
-            body: {
-              status: 'closed'
-            }
-          })
-        "
-        :disabled="isPending"
-      >
-        <Spinner v-if="isPending" />
-        <SearchCheck />
-        <span class="hidden md:block">Encerrar</span>
-      </Button>
+      <template v-else-if="data.status === 'in_review'">
+        <Button
+          aria-label="Aprovar ocorrência"
+          @click="
+            mutate({
+              path: {
+                id: BigInt(data.id)
+              },
+              body: {
+                status: 'completed'
+              }
+            })
+          "
+          :disabled="isPending"
+        >
+          <Spinner v-if="isPending" />
+          <CircleCheck />
+          <span class="hidden md:block">Aprovar</span>
+        </Button>
+
+        <Button
+          aria-label="Reprovar ocorrência"
+          @click="
+            mutate({
+              path: {
+                id: BigInt(data.id)
+              },
+              body: {
+                status: 'closed'
+              }
+            })
+          "
+          :disabled="isPending"
+        >
+          <Spinner v-if="isPending" />
+          <CircleX />
+          <span class="hidden md:block">Reprovar</span>
+        </Button>
+      </template>
 
       <Button
         v-else
