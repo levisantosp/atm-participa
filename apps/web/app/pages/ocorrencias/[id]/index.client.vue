@@ -47,7 +47,7 @@ const route = useRoute('ocorrencias-id')
 const reportIssueId = ref<Issue['id'] | null>(null)
 const router = useRouter()
 const config = useRuntimeConfig()
-const { data: session } = auth.useSession()
+const session = auth.useSession()
 
 const {
   data: issue,
@@ -67,22 +67,14 @@ watch(error, (err) => {
 })
 
 const { data: upvotes, isFetching: isFetchingUpvotes } =
-  useGetUsersByUserIdUpvotes(
-    {
-      path: computed(() => ({
-        userId: BigInt(session.value?.userId ?? 0)
-      })),
-      query: computed(() => ({
-        issuesIds: issue.value ? [BigInt(issue.value.id)] : []
-      }))
-    },
-    {
-      query: {
-        enabled: computed(() => Boolean(session.value?.userId && issue.value)),
-        staleTime: 0
-      }
-    }
-  )
+  useGetUsersByUserIdUpvotes({
+    path: computed(() => ({
+      userId: BigInt(session.data.value?.userId ?? 0)
+    })),
+    query: computed(() => ({
+      issuesIds: issue.value ? [BigInt(issue.value.id)] : []
+    }))
+  })
 
 const hasUpvoted = computed(
   () =>
@@ -92,23 +84,19 @@ const hasUpvoted = computed(
 )
 const { isPending: isUpvoting, mutate } = usePostIssuesByIdUpvote({
   mutation: {
-    onMutate: () => session.value?.userId,
-    async onSuccess(updatedIssue, _, userId) {
-      const id = BigInt(updatedIssue.id)
+    async onSuccess(data) {
       queryClient.setQueryData<Issue>(
-        getIssuesByIdQueryKey({ path: { id } }),
-        (current) => current && { ...current, upvotes: updatedIssue.upvotes }
+        getIssuesByIdQueryKey({
+          path: {
+            id: BigInt(data.id)
+          }
+        }),
+        (current) =>
+          current && {
+            ...current,
+            upvotes: data.upvotes
+          }
       )
-      void queryClient.invalidateQueries({ queryKey: getIssuesQueryKey() })
-      if (userId) {
-        await queryClient.invalidateQueries({
-          queryKey: getUsersByUserIdUpvotesQueryKey({
-            path: {
-              userId: BigInt(userId)
-            }
-          })
-        })
-      }
     }
   }
 })
@@ -116,7 +104,11 @@ const { isPending: isUpvoting, mutate } = usePostIssuesByIdUpvote({
 const statusInfo = computed(() => {
   const statuses: Record<
     string,
-    { label: string; icon: typeof CircleDotIcon; class: string }
+    {
+      label: string
+      icon: typeof CircleDotIcon
+      class: string
+    }
   > = {
     open: {
       label: 'Aberta',
